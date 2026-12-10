@@ -1,4 +1,4 @@
-from yak_check.core import USAGE, check, find_products, normalize
+from yak_check.core import MAX_REPORT, USAGE, check, find_products, normalize
 
 
 def meds(*names):
@@ -82,7 +82,7 @@ def test_empty_and_blank_input_returns_usage():
 def test_single_drug_and_bad_age():
     r = check(meds("사이폴주"), 999)
     assert r["findings"] == []
-    assert "나이를 적지 않아" in r["report_markdown"]
+    assert "나이 미입력" in r["report_markdown"]
 
 
 def test_timetable_uses_only_given_times():
@@ -99,15 +99,30 @@ def test_same_name_twice_is_one_drug():
     assert "입력한 약 1개" in r["report_markdown"]
 
 
-def test_fifteen_drugs_identical_twice_and_order_independent():
-    names = ["사이폴주", "로슈바정20mg", "디크리핀서방정5밀리그램", "이트코나졸캡슐", "요시케어정5밀리그램",
-             "자낙스정0.25밀리그램", "자낙스정0.5밀리그램", "가나다라정", "스포라녹스캡슐", "경동아스피린장용정",
-             "명인아캄프로세이트정333mg", "글로베린정", "달마돔정", "단자민정", "넥스베린정20mg"]
-    a = check(meds(*names), 78)["report_markdown"]
-    b = check(meds(*names), 78)["report_markdown"]
-    c = check(meds(*reversed(names)), 78)["report_markdown"]
+NAMES = ["사이폴주", "로슈바정20mg", "디크리핀서방정5밀리그램", "이트코나졸캡슐", "요시케어정5밀리그램",
+         "자낙스정0.25밀리그램", "자낙스정0.5밀리그램", "가나다라정", "스포라녹스캡슐", "경동아스피린장용정",
+         "명인아캄프로세이트정333mg", "글로베린정", "달마돔정", "단자민정", "넥스베린정20mg"]
+
+
+def test_ten_drugs_identical_twice_and_order_independent():
+    a = check(meds(*NAMES[:10]), 78)["report_markdown"]
+    b = check(meds(*NAMES[:10]), 78)["report_markdown"]
+    c = check(meds(*reversed(NAMES[:10])), 78)["report_markdown"]
     assert a == b == c
-    assert "입력한 약 15개" in a
+    assert "입력한 약 10개" in a
+
+
+def test_fifteen_drugs_checks_first_ten_and_says_so():
+    md = check(meds(*NAMES), 78)["report_markdown"]
+    assert "뒤의 5개는 점검하지 않았습니다" in md
+    assert md == check(meds(*NAMES), 78)["report_markdown"]
+
+
+def test_report_never_exceeds_tool_result_limit():
+    times = ["아침 식후 30분", "점심", "저녁", "취침 전", "오후 3시 간식 뒤", "새벽"]
+    worst = [{"name": n + "(아주 긴 설명이 붙은 이름입니다 테스트)", "times": times} for n in NAMES]
+    for sample in (meds(*NAMES), worst, [{"name": "가" * 300, "times": ["나" * 300]}] * 3):
+        assert len(check(sample, 78)["report_markdown"]) <= MAX_REPORT
 
 
 def test_no_directive_wording():
