@@ -1,0 +1,19 @@
+[project]
+name = "yak-check"
+version = "0.1.0"
+description = "부모님 약 점검: 심평원 DUR 품목 목록으로 약 목록을 대조하는 MCP Server"
+requires-python = ">=3.12"
+dependencies = ["mcp>=1.12,<2"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/yak_check"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
