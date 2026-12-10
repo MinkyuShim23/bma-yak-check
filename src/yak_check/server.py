@@ -1,10 +1,12 @@
 """부모님 약 점검 MCP Server (Streamable HTTP)."""
 import os
 
+import uvicorn
 from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel, Field
 from starlette.requests import Request
 from starlette.responses import JSONResponse
+from starlette.routing import Route
 
 from yak_check.core import check, load
 
@@ -39,9 +41,17 @@ async def health(request: Request) -> JSONResponse:
     return JSONResponse({"status": "ok", "products": len(load().products)})
 
 
+def build_app():
+    """MCP 요청을 /mcp 와 / 두 경로에서 받는다. 프록시가 어느 경로로 넘겨도 동작한다."""
+    app = mcp.streamable_http_app()
+    endpoint = next(r.endpoint for r in app.routes if getattr(r, "path", None) == "/mcp")
+    app.router.routes.append(Route("/", endpoint=endpoint))
+    return app
+
+
 def main() -> None:
     load()
-    mcp.run(transport="streamable-http")
+    uvicorn.run(build_app(), host="0.0.0.0", port=int(os.environ.get("PORT", "8000")))
 
 
 if __name__ == "__main__":
